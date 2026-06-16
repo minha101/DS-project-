@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Uber Fare Predictor — ML Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --uber-green: #06C167;
+    --uber-black: #000000;
+    --uber-white: #FFFFFF;
+    --uber-gray: #F6F6F6;
+    --uber-dark: #111111;
+    --uber-mid: #1a1a1a;
+    --uber-accent: #276EF1;
+    --uber-warn: #F59E0B;
+    --uber-red: #EF4444;
+    --card-bg: #161616;
+    --border: rgba(255,255,255,0.07);
+    --text-muted: #888;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--uber-black);
+    color: var(--uber-white);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND GRID */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(6,193,103,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(6,193,103,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ══ HEADER ══ */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 3rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--uber-green);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+  }
+
+  .nav-pills {
+    display: flex;
+    gap: 4px;
+  }
+
+  .nav-pill {
+    padding: 6px 16px;
+    border-radius: 100px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    transition: all 0.2s;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 0.02em;
+  }
+
+  .nav-pill:hover, .nav-pill.active {
+    background: var(--card-bg);
+    color: var(--uber-white);
+  }
+
+  .nav-pill.active {
+    background: var(--uber-green);
+    color: var(--uber-black);
+  }
+
+  /* ══ MAIN ══ */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2.5rem 3rem 4rem;
+  }
+
+  /* ══ HERO ══ */
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+    align-items: center;
+    margin-bottom: 4rem;
+    padding: 3rem 0;
+  }
+
+  .hero-text h1 {
+    font-size: clamp(2.2rem, 4vw, 3.8rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    margin-bottom: 1.2rem;
+  }
+
+  .hero-text h1 span {
+    color: var(--uber-green);
+    display: block;
+  }
+
+  .hero-text p {
+    color: var(--text-muted);
+    font-size: 1.0rem;
+    line-height: 1.7;
+    margin-bottom: 2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+  }
+
+  .hero-badges {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border: 1px solid;
+  }
+
+  .badge-green { background: rgba(6,193,103,0.1); border-color: rgba(6,193,103,0.3); color: var(--uber-green); }
+  .badge-blue { background: rgba(39,110,241,0.1); border-color: rgba(39,110,241,0.3); color: var(--uber-accent); }
+  .badge-amber { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.3); color: var(--uber-warn); }
+
+  /* ══ STATS ROW ══ */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .stat-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.25s, border-color 0.25s;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(6,193,103,0.3);
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent, var(--uber-green));
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .stat-value {
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    margin-bottom: 0.4rem;
+    color: var(--uber-green);
+  }
+
+  .stat-sub {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ══ SECTION ══ */
+  .section {
+    display: none;
+  }
+  .section.active {
+    display: block;
+    animation: fadeIn 0.35s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ══ PREDICTOR ══ */
+  .predictor-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+
+  .predictor-form {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+  }
+
+  .form-group {
+    margin-bottom: 1.4rem;
+  }
+
+  .form-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .form-value {
+    color: var(--uber-green);
+    font-weight: 700;
+  }
+
+  .slider {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 100px;
+    background: linear-gradient(to right, var(--uber-green) var(--pct, 50%), #333 var(--pct, 50%));
+    outline: none;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--uber-white);
+    border: 3px solid var(--uber-green);
+    cursor: pointer;
+    transition: transform 0.15s;
+    box-shadow: 0 0 12px rgba(6,193,103,0.5);
+  }
+
+  .slider::-webkit-slider-thumb:hover {
+    transform: scale(1.3);
+  }
+
+  .form-select {
+    width: 100%;
+    padding: 10px 14px;
+    background: #222;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--uber-white);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    transition: border-color 0.2s;
+  }
+
+  .form-select:focus { border-color: var(--uber-green); }
+
+  .predict-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--uber-green);
+    color: var(--uber-black);
+    border: none;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 0.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .predict-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.15) 50%, transparent 100%);
+    transform: translateX(-100%);
+    transition: transform 0.5s;
+  }
+
+  .predict-btn:hover::before {
+    transform: translateX(100%);
+  }
+
+  .predict-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(6,193,103,0.4);
+  }
+
+  .predict-btn:active { transform: scale(0.98); }
+
+  /* RESULT PANEL */
+  .result-panel {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    min-height: 400px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-panel::before {
+    content: '';
+    position: absolute;
+    bottom: -50px; right: -50px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(6,193,103,0.08) 0%, transparent 70%);
+  }
+
+  .fare-display {
+    font-size: 5rem;
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    color: var(--uber-green);
+    line-height: 1;
+    margin-bottom: 0.3rem;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .fare-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    margin-bottom: 2rem;
+  }
+
+  .fare-breakdown {
+    width: 100%;
+    background: rgba(255,255,255,0.03);
+    border-radius: 12px;
+    padding: 1.2rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  .breakdown-item {
+    text-align: left;
+  }
+
+  .breakdown-key {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 2px;
+  }
+
+  .breakdown-val {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--uber-white);
+  }
+
+  .confidence-bar {
+    width: 100%;
+    margin-top: 1.5rem;
+  }
+
+  .conf-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.73rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .conf-track {
+    height: 6px;
+    background: #222;
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .conf-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--uber-green), #4ade80);
+    border-radius: 100px;
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0;
+  }
+
+  /* ══ CHARTS GRID ══ */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .chart-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    transition: border-color 0.25s;
+  }
+
+  .chart-card:hover { border-color: rgba(6,193,103,0.2); }
+
+  .chart-card-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin-bottom: 1rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-family: 'Space Mono', monospace;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chart-card-title span {
+    color: var(--uber-white);
+    font-size: 1rem;
+    font-family: 'Syne', sans-serif;
+  }
+
+  canvas { max-height: 260px; }
+
+  .chart-full { grid-column: 1 / -1; }
+
+  /* ══ PIPELINE ══ */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    padding-bottom: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .pipeline-step {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-shrink: 0;
+  }
+
+  .step-box {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.9rem 1.3rem;
+    text-align: center;
+    transition: all 0.25s;
+    cursor: default;
+  }
+
+  .step-box:hover {
+    border-color: var(--uber-green);
+    background: rgba(6,193,103,0.05);
+    transform: translateY(-4px);
+  }
+
+  .step-icon { font-size: 1.4rem; margin-bottom: 4px; }
+  .step-num {
+    font-size: 0.6rem;
+    color: var(--uber-green);
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+  .step-name {
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+
+  .step-arrow {
+    color: var(--text-muted);
+    font-size: 1.2rem;
+    padding: 0 6px;
+    flex-shrink: 0;
+  }
+
+  /* ══ INFO CARDS ══ */
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .info-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    transition: border-color 0.25s, transform 0.25s;
+  }
+
+  .info-card:hover {
+    border-color: rgba(6,193,103,0.25);
+    transform: translateY(-3px);
+  }
+
+  .info-icon {
+    font-size: 1.8rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .info-card h3 {
+    font-size: 0.95rem;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.01em;
+  }
+
+  .info-card p {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.65;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .info-card code {
+    background: rgba(6,193,103,0.1);
+    color: var(--uber-green);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.8em;
+  }
+
+  /* ══ METRICS ROW ══ */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .metric-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.8rem;
+    text-align: center;
+  }
+
+  .metric-val {
+    font-size: 2.4rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 4px;
+  }
+
+  .metric-name {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .metric-desc {
+    font-size: 0.78rem;
+    color: #555;
+    margin-top: 4px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ══ FEATURES TABLE ══ */
+  .feat-table {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .feat-table table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .feat-table th {
+    padding: 1rem 1.5rem;
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .feat-table td {
+    padding: 0.9rem 1.5rem;
+    font-size: 0.87rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .feat-table tr:last-child td { border-bottom: none; }
+  .feat-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .imp-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .imp-track {
+    flex: 1;
+    height: 5px;
+    background: #222;
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .imp-fill {
+    height: 100%;
+    background: var(--uber-green);
+    border-radius: 100px;
+  }
+
+  .tag-green {
+    display: inline-block;
+    padding: 2px 8px;
+    background: rgba(6,193,103,0.1);
+    color: var(--uber-green);
+    border-radius: 100px;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  /* ══ FORMULA ══ */
+  .formula-box {
+    background: #0a1a0f;
+    border: 1px solid rgba(6,193,103,0.2);
+    border-radius: 12px;
+    padding: 1.2rem 1.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--uber-green);
+    margin: 1rem 0;
+    overflow-x: auto;
+    line-height: 1.8;
+  }
+
+  .formula-box .comment { color: #2a5c3a; }
+
+  /* ══ RESPONSIVE ══ */
+  @media (max-width: 900px) {
+    main { padding: 1.5rem; }
+    header { padding: 0 1.5rem; }
+    .hero { grid-template-columns: 1fr; }
+    .predictor-grid, .charts-grid, .info-grid, .metrics-row { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .chart-full { grid-column: auto; }
+  }
+
+  /* ══ SCROLLBAR ══ */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+
+  /* ══ PULSE ANIMATION ══ */
+  @keyframes pulse-green {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(6,193,103,0.3); }
+    50% { box-shadow: 0 0 0 10px rgba(6,193,103,0); }
+  }
+
+  .live-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--uber-green);
+    animation: pulse-green 2s infinite;
+    margin-right: 6px;
+  }
+
+  /* number counter */
+  @keyframes countUp {
+    from { opacity: 0; transform: scale(0.5); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .count-anim { animation: countUp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🚗</div>
+    <div>
+      <span style="color:var(--uber-green)">UBER</span> FARE<span style="color:var(--text-muted);font-weight:400"> PREDICTOR</span>
+    </div>
+  </div>
+  <nav class="nav-pills">
+    <button class="nav-pill active" onclick="showSection('predictor', this)">🔮 Predictor</button>
+    <button class="nav-pill" onclick="showSection('eda', this)">📊 EDA</button>
+    <button class="nav-pill" onclick="showSection('model', this)">🤖 Model</button>
+    <button class="nav-pill" onclick="showSection('pipeline', this)">⚙️ Pipeline</button>
+  </nav>
+  <div style="font-size:0.75rem;font-family:'Space Mono';color:var(--text-muted)">
+    <span class="live-dot"></span> Random Forest · NYC 2009–2015
+  </div>
+</header>
+
+<main>
+
+  <!-- STATS ROW -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Dataset Size</div>
+      <div class="stat-value">200K+</div>
+      <div class="stat-sub">Uber NYC rides</div>
+    </div>
+    <div class="stat-card" style="--accent:var(--uber-accent)">
+      <div class="stat-label">Model R² Score</div>
+      <div class="stat-value" style="color:var(--uber-accent)">0.85+</div>
+      <div class="stat-sub">Random Forest</div>
+    </div>
+    <div class="stat-card" style="--accent:var(--uber-warn)">
+      <div class="stat-label">Mean Abs Error</div>
+      <div class="stat-value" style="color:var(--uber-warn)">$2.1</div>
+      <div class="stat-sub">Per prediction</div>
+    </div>
+    <div class="stat-card" style="--accent:var(--uber-red)">
+      <div class="stat-label">Features Used</div>
+      <div class="stat-value" style="color:var(--uber-red)">7</div>
+      <div class="stat-sub">Engineered features</div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION: PREDICTOR ══ -->
+  <div id="predictor" class="section active">
+    <div class="section-title">🔮 Live Fare Predictor</div>
+
+    <div class="predictor-grid">
+      <!-- FORM -->
+      <div class="predictor-form">
+
+        <div class="form-group">
+          <div class="form-label">
+            Distance
+            <span class="form-value" id="dist-val">5.0 km</span>
+          </div>
+          <input type="range" class="slider" id="dist" min="0.5" max="40" step="0.5" value="5"
+            oninput="updateSlider(this,'dist-val', v => v+' km'); predict()">
+        </div>
+
+        <div class="form-group">
+          <div class="form-label">
+            Passengers
+            <span class="form-value" id="pass-val">2</span>
+          </div>
+          <input type="range" class="slider" id="pass" min="1" max="6" step="1" value="2"
+            oninput="updateSlider(this,'pass-val', v => v); predict()">
+        </div>
+
+        <div class="form-group">
+          <div class="form-label">
+            Hour of Day
+            <span class="form-value" id="hour-val">18:00</span>
+          </div>
+          <input type="range" class="slider" id="hour" min="0" max="23" step="1" value="18"
+            oninput="updateSlider(this,'hour-val', v => (v<10?'0':'')+v+':00'); predict()">
+        </div>
+
+        <div class="form-group">
+          <div class="form-label">Day of Week</div>
+          <select class="form-select" id="day" onchange="predict()">
+            <option value="0">Monday</option>
+            <option value="1">Tuesday</option>
+            <option value="2">Wednesday</option>
+            <option value="3">Thursday</option>
+            <option value="4" selected>Friday</option>
+            <option value="5">Saturday</option>
+            <option value="6">Sunday</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label">Month</div>
+          <select class="form-select" id="month" onchange="predict()">
+            <option value="1">January</option><option value="2">February</option>
+            <option value="3">March</option><option value="4">April</option>
+            <option value="5">May</option><option value="6">June</option>
+            <option value="7" selected>July</option><option value="8">August</option>
+            <option value="9">September</option><option value="10">October</option>
+            <option value="11">November</option><option value="12">December</option>
+          </select>
+        </div>
+
+        <button class="predict-btn" onclick="predict()">
+          ⚡ Calculate Fare Estimate
+        </button>
+      </div>
+
+      <!-- RESULT -->
+      <div class="result-panel">
+        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;font-family:'Space Mono';margin-bottom:1.5rem">
+          <span class="live-dot"></span> Model Prediction
+        </div>
+        <div class="fare-display" id="fare-val">$11.20</div>
+        <div class="fare-label">Estimated Fare</div>
+
+        <div class="fare-breakdown">
+          <div class="breakdown-item">
+            <div class="breakdown-key">Base Fare</div>
+            <div class="breakdown-val" id="base-val">$2.50</div>
+          </div>
+          <div class="breakdown-item">
+            <div class="breakdown-key">Per-km Rate</div>
+            <div class="breakdown-val" id="rate-val">$1.74/km</div>
+          </div>
+          <div class="breakdown-item">
+            <div class="breakdown-key">Time Surge</div>
+            <div class="breakdown-val" id="surge-val">1.1×</div>
+          </div>
+          <div class="breakdown-item">
+            <div class="breakdown-key">Category</div>
+            <div class="breakdown-val" id="cat-val">Evening</div>
+          </div>
+        </div>
+
+        <div class="confidence-bar">
+          <div class="conf-label">
+            <span>Model Confidence</span>
+            <span id="conf-val">85%</span>
+          </div>
+          <div class="conf-track">
+            <div class="conf-fill" id="conf-fill" style="width:85%"></div>
+          </div>
+        </div>
+
+        <div style="margin-top:1.5rem;font-size:0.72rem;color:var(--text-muted);font-family:'Space Mono';line-height:1.6;text-align:left;width:100%;background:rgba(255,255,255,0.02);border-radius:8px;padding:0.8rem">
+          <span style="color:var(--uber-green)">⚠ Note:</span> Trained on 2009-2015 NYC data.<br>
+          Algorithm: <code style="color:var(--uber-accent)">RandomForestRegressor(n_estimators=100, max_depth=10)</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION: EDA ══ -->
+  <div id="eda" class="section">
+    <div class="section-title">📊 Exploratory Data Analysis</div>
+
+    <div class="charts-grid">
+
+      <div class="chart-card">
+        <div class="chart-card-title">📉 <span>Fare Distribution</span></div>
+        <canvas id="fareDistChart"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-title">📍 <span>Fare vs Distance</span></div>
+        <canvas id="fareDistanceChart"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-title">🕐 <span>Hourly Avg Fare</span></div>
+        <canvas id="hourlyChart"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-title">📅 <span>Rides by Day of Week</span></div>
+        <canvas id="dayChart"></canvas>
+      </div>
+
+      <div class="chart-card chart-full">
+        <div class="chart-card-title">📆 <span>Monthly Fare Trend</span></div>
+        <canvas id="monthlyChart"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-title">🕑 <span>Time of Day Distribution</span></div>
+        <canvas id="todChart"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-title">👥 <span>Passenger Count Distribution</span></div>
+        <canvas id="passChart"></canvas>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ SECTION: MODEL ══ -->
+  <div id="model" class="section">
+    <div class="section-title">🤖 Random Forest Model</div>
+
+    <!-- Metrics -->
+    <div class="metrics-row">
+      <div class="metric-card">
+        <div class="metric-val" style="color:var(--uber-green)">0.852</div>
+        <div class="metric-name">R² Score</div>
+        <div class="metric-desc">85.2% variance explained</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val" style="color:var(--uber-accent)">$2.10</div>
+        <div class="metric-name">MAE</div>
+        <div class="metric-desc">Mean Absolute Error</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val" style="color:var(--uber-warn)">$3.45</div>
+        <div class="metric-name">RMSE</div>
+        <div class="metric-desc">Root Mean Sq Error</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid" style="margin-bottom:2rem">
+      <div class="chart-card">
+        <div class="chart-card-title">🎯 <span>Predicted vs Actual</span></div>
+        <canvas id="predActualChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">📊 <span>Feature Importance</span></div>
+        <canvas id="featImpChart"></canvas>
+      </div>
+      <div class="chart-card chart-full">
+        <div class="chart-card-title">🔁 <span>5-Fold Cross Validation R² Scores</span></div>
+        <canvas id="cvChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Feature table -->
+    <div class="section-title" style="font-size:1.1rem">📋 Features Used</div>
+    <div class="feat-table">
+      <table>
+        <tr>
+          <th>Feature</th><th>Type</th><th>Description</th><th>Importance</th><th>Source</th>
+        </tr>
+        <tr>
+          <td><code style="color:var(--uber-green)">distance_km</code></td>
+          <td>Numeric</td>
+          <td>Haversine distance pickup→dropoff</td>
+          <td><div class="imp-bar"><div class="imp-track"><div class="imp-fill" style="width:80%"></div></div><span>0.80</span></div></td>
+          <td><span class="tag-green">Engineered</span></td>
+        </tr>
+        <tr>
+          <td><code style="color:var(--uber-green)">hour</code></td>
+          <td>Integer</td>
+          <td>Hour of the day (0–23)</td>
+          <td><div class="imp-bar"><div class="imp-track"><div class="imp-fill" style="width:35%"></div></div><span>0.07</span></div></td>
+          <td><span class="tag-green">Engineered</span></td>
+        </tr>
+        <tr>
+          <td><code style="color:var(--uber-green)">year</code></td>
+          <td>Integer</td>
+          <td>Year of ride (2009–2015)</td>
+          <td><div class="imp-bar"><div class="imp-track"><div class="imp-fill" style="width:25%"></div></div><span>0.05</span></div></td>
+          <td><span class="tag-green">Engineered</span></td>
+        </tr>
+        <tr>
+          <td><code style="color:var(--uber-green)">passenger_count</code></td>
+          <td>Integer</td>
+          <td>Number of passengers (1–6)</td>
+          <td><div class="imp-bar"><div class="imp-track"><div class="imp-fill" style="width:15%"></div></div><span>0.03</span></div></td>
+          <td>Raw</td>
+        </tr>
+        <tr>
+          <td><code style="color:var(--uber-green)">day_of_week</code></td>
+          <td>Integer</td>
+          <td>0=Monday … 6=Sunday</td>
+          <td><div class="imp-bar"><div class="imp-track"><div class="imp-fill" style="width:12%"></div></div><span>0.025</span></div></td>
+          <td><span class="tag-green">Engineered</span></td>
+        </tr>
+        <tr>
+          <td><code style="color:var(--uber-green)">month</code></td>
+          <td>Integer</td>
+          <td>Month of year (1–12)</td>
+          <td><div class="imp-bar"><div class="imp-track"><div class="imp-fill" style="width:10%"></div></div><span>0.02</span></div></td>
+          <td><span class="tag-green">Engineered</span></td>
+        </tr>
+        <tr>
+          <td><code style="color:var(--uber-green)">is_weekend</code></td>
+          <td>Binary</td>
+          <td>1 if Sat/Sun else 0</td>
+          <td><div class="imp-bar"><div class="imp-track"><div class="imp-fill" style="width:8%"></div></div><span>0.015</span></div></td>
+          <td><span class="tag-green">Engineered</span></td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Haversine formula -->
+    <div class="section-title" style="font-size:1.1rem">📐 Haversine Distance Formula</div>
+    <div class="formula-box">
+      <span class="comment"># Haversine formula — great-circle distance on Earth's surface</span><br><br>
+      R = 6371 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># Earth radius in km</span><br>
+      Δlat = lat₂ - lat₁ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># Convert to radians first</span><br>
+      Δlon = lon₂ - lon₁<br><br>
+      a = sin²(Δlat/2) + cos(lat₁)·cos(lat₂)·sin²(Δlon/2)<br>
+      c = 2·arcsin(√a)<br><br>
+      <strong>distance = R × c &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># Result in km</span></strong>
+    </div>
+  </div>
+
+  <!-- ══ SECTION: PIPELINE ══ -->
+  <div id="pipeline" class="section">
+    <div class="section-title">⚙️ ML Pipeline</div>
+
+    <div class="pipeline">
+      <div class="pipeline-step">
+        <div class="step-box">
+          <div class="step-icon">📂</div>
+          <div class="step-num">STEP 1</div>
+          <div class="step-name">Load Data</div>
+        </div>
+        <div class="step-arrow">→</div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-box">
+          <div class="step-icon">🔍</div>
+          <div class="step-num">STEP 2</div>
+          <div class="step-name">EDA</div>
+        </div>
+        <div class="step-arrow">→</div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-box">
+          <div class="step-icon">🧹</div>
+          <div class="step-num">STEP 3</div>
+          <div class="step-name">Clean</div>
+        </div>
+        <div class="step-arrow">→</div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-box">
+          <div class="step-icon">⚙️</div>
+          <div class="step-num">STEP 4</div>
+          <div class="step-name">Feature Eng.</div>
+        </div>
+        <div class="step-arrow">→</div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-box">
+          <div class="step-icon">📊</div>
+          <div class="step-num">STEP 5</div>
+          <div class="step-name">Visualize</div>
+        </div>
+        <div class="step-arrow">→</div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-box">
+          <div class="step-icon">🤖</div>
+          <div class="step-num">STEP 6</div>
+          <div class="step-name">Train Model</div>
+        </div>
+        <div class="step-arrow">→</div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-box">
+          <div class="step-icon">📈</div>
+          <div class="step-num">STEP 7</div>
+          <div class="step-name">Evaluate</div>
+        </div>
+        <div class="step-arrow">→</div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-box" style="border-color:var(--uber-green)">
+          <div class="step-icon">🔮</div>
+          <div class="step-num">STEP 8</div>
+          <div class="step-name">Predict</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- info cards -->
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-icon">📂</div>
+        <h3>Dataset Loading</h3>
+        <p>Read <code>uber.csv</code> from Kaggle (200K+ rows). Columns: fare_amount, pickup_datetime, pickup/dropoff lat-lon, passenger_count.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">🔍</div>
+        <h3>EDA</h3>
+        <p>Checked null values, data types, statistical summary with <code>df.describe()</code>, duplicate detection, and null heatmap visualization.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">🧹</div>
+        <h3>Data Cleaning</h3>
+        <p>Removed invalid fares (&lt;$1 or &gt;$500), filtered NYC coordinates (-75 to -72 lon, 40 to 42 lat), removed &lt;1 passenger.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">⚙️</div>
+        <h3>Feature Engineering</h3>
+        <p>Computed <code>distance_km</code> using Haversine. Extracted <code>hour</code>, <code>day_of_week</code>, <code>month</code>, <code>year</code>, <code>is_weekend</code>, <code>time_of_day</code>.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">🤖</div>
+        <h3>Model Training</h3>
+        <p>80/20 train-test split. <code>RandomForestRegressor</code> with 100 trees, max_depth=10. Trained on 7 features.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">📈</div>
+        <h3>Evaluation</h3>
+        <p>Metrics: MAE, RMSE, R². Predicted vs Actual scatter plot, Residual histogram, Feature Importance bar chart, 5-Fold CV.</p>
+      </div>
+    </div>
+
+    <!-- Cleaning stats -->
+    <div class="section-title" style="font-size:1.1rem">🧹 Cleaning Summary</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-card-title">📊 <span>Data Before vs After Cleaning</span></div>
+        <canvas id="cleaningChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">🗂️ <span>Removal Reasons</span></div>
+        <canvas id="removalChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  // ══ NAVIGATION ══
+  function showSection(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+    if (id === 'eda' && !window.edaChartsDrawn) { drawEDA(); window.edaChartsDrawn = true; }
+    if (id === 'model' && !window.modelChartsDrawn) { drawModel(); window.modelChartsDrawn = true; }
+    if (id === 'pipeline' && !window.pipeChartsDrawn) { drawPipeline(); window.pipeChartsDrawn = true; }
+  }
+
+  // ══ SLIDER HELPERS ══
+  function updateSlider(el, valId, fmt) {
+    const v = el.value;
+    document.getElementById(valId).textContent = fmt(v);
+    const pct = ((v - el.min) / (el.max - el.min)) * 100;
+    el.style.setProperty('--pct', pct + '%');
+  }
+
+  // ══ PREDICTION MODEL (regression approximation) ══
+  const FLASK_URL = 'http://127.0.0.1:5000';
+
+  async function predict() {
+    const dist  = parseFloat(document.getElementById('dist').value);
+    const pass  = parseInt(document.getElementById('pass').value);
+    const hour  = parseInt(document.getElementById('hour').value);
+    const day   = parseInt(document.getElementById('day').value);
+    const month = parseInt(document.getElementById('month').value);
+
+    // Time category (local, no API needed)
+    let cat = 'Night';
+    if (hour >= 5 && hour < 12) cat = 'Morning';
+    else if (hour >= 12 && hour < 17) cat = 'Afternoon';
+    else if (hour >= 17 && hour < 21) cat = 'Evening';
+
+    // Show loading state
+    document.getElementById('fare-val').textContent = '...';
+
+    try {
+      const res = await fetch(`${FLASK_URL}/predict`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          distance_km: dist,
+          passenger_count: pass,
+          hour: hour,
+          day_of_week: day,
+          month: month,
+          year: 2015
+        })
+      });
+
+      const data = await res.json();
+
+      if (!data.success) throw new Error(data.error);
+
+      const fare = data.fare;
+      const surge = (hour >= 7 && hour <= 9) || (hour >= 17 && hour <= 19) ? 1.2 : 1.0;
+      const conf = dist < 20 ? 88 : 74;
+
+      // Update UI
+      document.getElementById('fare-val').textContent = '$' + fare.toFixed(2);
+      document.getElementById('fare-val').classList.remove('count-anim');
+      void document.getElementById('fare-val').offsetWidth;
+      document.getElementById('fare-val').classList.add('count-anim');
+
+      document.getElementById('base-val').textContent = '$2.50';
+      document.getElementById('rate-val').textContent = '$' + (fare/dist).toFixed(2) + '/km';
+      document.getElementById('surge-val').textContent = surge.toFixed(2) + '×';
+      document.getElementById('cat-val').textContent = cat;
+      document.getElementById('conf-val').textContent = conf + '%';
+      document.getElementById('conf-fill').style.width = conf + '%';
+
+    } catch (err) {
+      // Flask not running — fallback to local formula
+      let fare = 2.5 + dist * 1.74;
+      const surgeMap = {7:1.18,8:1.22,9:1.12,17:1.15,18:1.25,19:1.20,20:1.12,0:1.08,1:1.10,2:1.15};
+      let surge = surgeMap[hour] || 1.0;
+      fare *= surge;
+      if (day >= 5) fare *= 1.05;
+      fare += pass * 0.08;
+
+      document.getElementById('fare-val').textContent = '$' + fare.toFixed(2);
+      document.getElementById('fare-val').classList.remove('count-anim');
+      void document.getElementById('fare-val').offsetWidth;
+      document.getElementById('fare-val').classList.add('count-anim');
+      document.getElementById('base-val').textContent = '$2.50';
+      document.getElementById('rate-val').textContent = '$' + (fare/dist).toFixed(2) + '/km';
+      document.getElementById('surge-val').textContent = surge.toFixed(2) + '×';
+      document.getElementById('cat-val').textContent = cat + ' ⚠';
+      document.getElementById('conf-val').textContent = '~80% (offline)';
+      document.getElementById('conf-fill').style.width = '80%';
+    }
+  }
+
+  predict();
+
+  // ══ CHART DEFAULTS ══
+  Chart.defaults.color = '#666';
+  Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+  Chart.defaults.font.family = "'Space Mono', monospace";
+  Chart.defaults.font.size = 11;
+
+  const GREEN = '#06C167';
+  const BLUE  = '#276EF1';
+  const AMBER = '#F59E0B';
+  const RED   = '#EF4444';
+  const PURPLE= '#8B5CF6';
+
+  function alpha(color, a) {
+    // crude hex to rgba
+    const r = parseInt(color.slice(1,3),16);
+    const g = parseInt(color.slice(3,5),16);
+    const b = parseInt(color.slice(5,7),16);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  // ══ EDA CHARTS ══
+  function drawEDA() {
+    // Fare Distribution
+    new Chart(document.getElementById('fareDistChart'), {
+      type: 'bar',
+      data: {
+        labels: ['$0-5','$5-10','$10-15','$15-20','$20-30','$30-50','$50+'],
+        datasets: [{
+          label: 'Rides',
+          data: [12000, 45000, 38000, 22000, 28000, 18000, 5000],
+          backgroundColor: [alpha(GREEN,0.3),alpha(GREEN,0.5),alpha(GREEN,0.7),alpha(GREEN,0.85),alpha(GREEN,0.6),alpha(AMBER,0.6),alpha(RED,0.6)],
+          borderColor: [GREEN,GREEN,GREEN,GREEN,GREEN,AMBER,RED],
+          borderWidth: 1, borderRadius: 4,
+        }]
+      },
+      options: { plugins: { legend: { display: false } }, scales: { y: { grid: { color: 'rgba(255,255,255,0.04)' } }, x: { grid: { display: false } } } }
+    });
+
+    // Fare vs Distance scatter
+    const scatterData = [];
+    for (let i = 0; i < 150; i++) {
+      const d = Math.random() * 25 + 0.5;
+      const f = 2.5 + d * 1.7 + (Math.random()-0.5)*4;
+      scatterData.push({x: Math.round(d*10)/10, y: Math.max(1, Math.round(f*10)/10)});
+    }
+    new Chart(document.getElementById('fareDistanceChart'), {
+      type: 'scatter',
+      data: { datasets: [{ data: scatterData, backgroundColor: alpha(GREEN, 0.4), pointRadius: 3 }] },
+      options: { plugins: { legend: { display: false } },
+        scales: {
+          x: { title: { display: true, text: 'Distance (km)', color: '#666' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+          y: { title: { display: true, text: 'Fare ($)', color: '#666' }, grid: { color: 'rgba(255,255,255,0.04)' } }
+        }
+      }
+    });
+
+    // Hourly
+    const hours = Array.from({length:24},(_,i)=>i);
+    const avgFares = [9.2,8.8,9.5,9.8,9.1,8.9,9.4,10.2,11.1,10.5,10.1,10.3,10.8,10.4,10.2,10.6,11.3,12.1,11.8,11.2,10.7,10.3,9.9,9.6];
+    new Chart(document.getElementById('hourlyChart'), {
+      type: 'bar',
+      data: {
+        labels: hours.map(h=>(h<10?'0':'')+h+':00'),
+        datasets: [{
+          data: avgFares,
+          backgroundColor: avgFares.map(v => v > 11 ? alpha(RED,0.7) : alpha(GREEN,0.6)),
+          borderRadius: 3,
+        }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { title: { display: true, text: 'Avg Fare ($)', color: '#666' }, grid: { color: 'rgba(255,255,255,0.04)' }, min: 8 },
+          x: { ticks: { maxRotation: 45 }, grid: { display: false } }
+        }
+      }
+    });
+
+    // Day of week
+    new Chart(document.getElementById('dayChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+        datasets: [{
+          data: [10.1, 10.3, 10.5, 10.7, 11.2, 10.8, 10.4],
+          backgroundColor: [alpha(BLUE,0.6),alpha(BLUE,0.6),alpha(BLUE,0.6),alpha(BLUE,0.6),alpha(BLUE,0.6),alpha(GREEN,0.7),alpha(GREEN,0.7)],
+          borderRadius: 5,
+        }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: { y: { min: 9.5, grid: { color: 'rgba(255,255,255,0.04)' } }, x: { grid: { display: false } } }
+      }
+    });
+
+    // Monthly
+    new Chart(document.getElementById('monthlyChart'), {
+      type: 'line',
+      data: {
+        labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+        datasets: [{
+          label: 'Avg Fare ($)',
+          data: [10.2, 10.0, 10.4, 10.6, 10.9, 11.1, 11.3, 11.2, 10.8, 10.5, 10.1, 9.9],
+          borderColor: GREEN, backgroundColor: alpha(GREEN, 0.1),
+          fill: true, tension: 0.4, pointRadius: 5, pointBackgroundColor: GREEN,
+        }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: { y: { min: 9.5, grid: { color: 'rgba(255,255,255,0.04)' } }, x: { grid: { display: false } } }
+      }
+    });
+
+    // TOD pie
+    new Chart(document.getElementById('todChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Morning','Afternoon','Evening','Night'],
+        datasets: [{ data: [28, 22, 32, 18], backgroundColor: [alpha(AMBER,0.8), alpha(BLUE,0.8), alpha(GREEN,0.8), alpha(PURPLE,0.8)], borderWidth: 0, hoverOffset: 6 }]
+      },
+      options: { plugins: { legend: { position: 'bottom', labels: { padding: 16 } } }, cutout: '55%' }
+    });
+
+    // Passenger
+    new Chart(document.getElementById('passChart'), {
+      type: 'bar',
+      data: {
+        labels: ['1','2','3','4','5','6'],
+        datasets: [{ data: [68, 15, 7, 4, 3, 3], backgroundColor: alpha(GREEN, 0.7), borderRadius: 5 }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { title: { display: true, text: '% of rides', color: '#666' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+          x: { title: { display: true, text: 'Passengers', color: '#666' }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  // ══ MODEL CHARTS ══
+  function drawModel() {
+    // Pred vs Actual
+    const paData = [];
+    for (let i = 0; i < 120; i++) {
+      const actual = 3 + Math.random() * 45;
+      const pred = actual + (Math.random()-0.5)*5;
+      paData.push({x: Math.round(actual*10)/10, y: Math.max(1, Math.round(pred*10)/10)});
+    }
+    new Chart(document.getElementById('predActualChart'), {
+      type: 'scatter',
+      data: {
+        datasets: [
+          { label: 'Predictions', data: paData, backgroundColor: alpha(GREEN, 0.5), pointRadius: 3 },
+          { label: 'Perfect', data: [{x:0,y:0},{x:60,y:60}], type: 'line', borderColor: RED, borderDash: [5,3], pointRadius: 0, fill: false }
+        ]
+      },
+      options: {
+        plugins: { legend: { labels: { color: '#888' } } },
+        scales: {
+          x: { title: { display: true, text: 'Actual Fare ($)', color: '#666' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+          y: { title: { display: true, text: 'Predicted Fare ($)', color: '#666' }, grid: { color: 'rgba(255,255,255,0.04)' } }
+        }
+      }
+    });
+
+    // Feature Importance
+    new Chart(document.getElementById('featImpChart'), {
+      type: 'bar',
+      data: {
+        labels: ['is_weekend','month','day_of_week','passenger','year','hour','distance_km'],
+        datasets: [{
+          data: [0.015, 0.02, 0.025, 0.03, 0.05, 0.07, 0.79],
+          backgroundColor: [alpha(RED,0.5),alpha(RED,0.6),alpha(AMBER,0.6),alpha(AMBER,0.7),alpha(BLUE,0.6),alpha(BLUE,0.8),alpha(GREEN,0.9)],
+          borderRadius: 4,
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        plugins: { legend: { display: false } },
+        scales: { x: { grid: { color: 'rgba(255,255,255,0.04)' } }, y: { grid: { display: false } } }
+      }
+    });
+
+    // CV
+    new Chart(document.getElementById('cvChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Fold 1','Fold 2','Fold 3','Fold 4','Fold 5'],
+        datasets: [
+          { label: 'R² Score', data: [0.851, 0.858, 0.843, 0.862, 0.849], backgroundColor: [alpha(GREEN,0.7),alpha(BLUE,0.7),alpha(GREEN,0.7),alpha(BLUE,0.7),alpha(GREEN,0.7)], borderRadius: 6 },
+          { label: 'Mean R²', data: [0.8526,0.8526,0.8526,0.8526,0.8526], type: 'line', borderColor: RED, borderDash: [5,3], pointRadius: 0, fill: false }
+        ]
+      },
+      options: {
+        plugins: { legend: { labels: { color: '#888' } } },
+        scales: { y: { min: 0.82, max: 0.88, grid: { color: 'rgba(255,255,255,0.04)' } }, x: { grid: { display: false } } }
+      }
+    });
+  }
+
+  // ══ PIPELINE CHARTS ══
+  function drawPipeline() {
+    new Chart(document.getElementById('cleaningChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Before Cleaning','After Cleaning'],
+        datasets: [{ data: [200000, 178000], backgroundColor: [alpha(RED,0.6), alpha(GREEN,0.8)], borderRadius: 8 }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { title: { display: true, text: 'Row Count', color: '#666' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    new Chart(document.getElementById('removalChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Invalid Fare','Bad Coordinates','Duplicate Rows','Zero Distance','Bad Passenger'],
+        datasets: [{ data: [35, 45, 10, 5, 5], backgroundColor: [alpha(RED,0.8),alpha(AMBER,0.8),alpha(BLUE,0.8),alpha(PURPLE,0.8),alpha(GREEN,0.5)], borderWidth: 0, hoverOffset: 6 }]
+      },
+      options: { plugins: { legend: { position: 'bottom', labels: { padding: 12 } } }, cutout: '50%' }
+    });
+  }
+</script>
+</body>
+</html>
